@@ -5712,6 +5712,15 @@ void glTexImage1D(GLenum target, GLint level, GLint internalformat, GLsizei widt
 }
 
 void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void* pixels) {
+    if (target == GL_TEXTURE_2D_ARRAY) {
+        glTexImage3D(target, level, internalformat, width, height, 1, border, format, type, pixels);
+        return;
+    }
+    else if (target == GL_TEXTURE_1D_ARRAY) {
+        glTexImage3D(target, level, internalformat, width, 1, height, border, format, type, pixels);
+        return;
+    }
+
     GL_CALL_LOCK();
     ArrayBuffer_rewind(&outputBuffer);
     ArrayBuffer_putInt(&outputBuffer, target);
@@ -5830,6 +5839,15 @@ void glTexSubImage1DEXT(GLenum target, GLint level, GLint xoffset, GLsizei width
 }
 
 void glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void* pixels) {
+    if (target == GL_TEXTURE_2D_ARRAY) {
+        glTexSubImage3D(target, level, xoffset, yoffset, 0, width, height, 1, format, type, pixels);
+        return;
+    }
+    else if (target == GL_TEXTURE_1D_ARRAY) {
+        glTexSubImage3D(target, level, xoffset, 0, yoffset, width, 1, height, format, type, pixels);
+        return;
+    }
+
     GL_CALL_LOCK();
     ArrayBuffer_rewind(&outputBuffer);
     ArrayBuffer_putInt(&outputBuffer, target);
