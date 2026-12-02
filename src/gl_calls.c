@@ -2704,11 +2704,20 @@ void glGetNamedRenderbufferParameterivEXT(GLuint renderbuffer, GLenum pname, GLi
 }
 
 void glGetObjectParameterfvARB(GLhandleARB obj, GLenum pname, GLfloat* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetObjectParameterfvARB");
+    GLint paramsi;
+    glGetObjectParameterivARB(obj, pname, &paramsi);
+    *params = (GLfloat)paramsi;
 }
 
 void glGetObjectParameterivARB(GLhandleARB obj, GLenum pname, GLint* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetObjectParameterivARB");
+    GL_CALL_LOCK();
+    ArrayBuffer_rewind(&outputBuffer);
+    ArrayBuffer_putInt(&outputBuffer, obj);
+    ArrayBuffer_putInt(&outputBuffer, pname);
+    GL_SEND_CHECKED(REQUEST_CODE_GL_GET_OBJECT_PARAMETERIV_ARB, outputBuffer.buffer, outputBuffer.size);
+    GL_RECV_CHECKED();
+    *params = ArrayBuffer_getInt(&inputBuffer);
+    GL_CALL_UNLOCK();
 }
 
 void glGetPixelMapfv(GLenum map, GLfloat* values) {
