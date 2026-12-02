@@ -66,12 +66,14 @@ typedef struct GLVertexArrayObject {
         GLenum type = ArrayBuffer_getInt(&context->inputBuffer); \
         GLsizei stride = ArrayBuffer_getInt(&context->inputBuffer); \
         GLClientState* clientState = &currentRenderer->clientState; \
-        bool hasBoundProgram = clientState->program || clientState->arbProgram[0]; \
+        bool hasBoundProgram = clientState->program || ARBProgram_isActive(GL_VERTEX_PROGRAM_ARB); \
         GLVertexArrayObject_setAttribState(clientState, arrayIdx, VERTEX_ATTRIB_LEGACY_ENABLED, false); \
-        clientState->vao->attribs[arrayIdx].size = size; \
-        clientState->vao->attribs[arrayIdx].type = type; \
-        clientState->vao->attribs[arrayIdx].normalized = type != GL_FLOAT && type != GL_HALF_FLOAT && hasBoundProgram; \
-        clientState->vao->attribs[arrayIdx].stride = stride > 0 || hasBoundProgram ? stride : (size * sizeofGLType(type)); \
+        GLVertexAttrib* vertexAttrib = &clientState->vao->attribs[arrayIdx]; \
+        vertexAttrib->size = size; \
+        vertexAttrib->type = type; \
+        vertexAttrib->normalized = type != GL_FLOAT && type != GL_HALF_FLOAT && hasBoundProgram; \
+        vertexAttrib->stride = stride > 0 || hasBoundProgram ? stride : (size * sizeofGLType(type)); \
+        vertexAttrib->pointer = NULL; \
     } \
     while (0)
 

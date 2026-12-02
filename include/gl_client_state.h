@@ -109,7 +109,7 @@ static inline void GLClientState_destroy(GLClientState* clientState) {
 
 static inline bool GLClientState_isLegacyEnabledWithProgram(GLClientState* clientState, int arrayIdx) {
 #ifdef GL_SERVER
-    bool hasBoundProgram = clientState->program || clientState->arbProgram[0];
+    bool hasBoundProgram = clientState->program || ARBProgram_isActive(GL_VERTEX_PROGRAM_ARB);
 #else
     bool hasBoundProgram = clientState->program || clientState->usingARBProgram;
 #endif
