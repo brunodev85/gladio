@@ -26,38 +26,7 @@ char* putCachedString(int name, char* string, int length) {
     return cachedString;
 }
 
-void getRangeIndices(const void* indices, GLsizei count, GLenum indexType, GLint basevertex, GLuint* range) {
-    range[0] = INT32_MAX;
-    range[1] = 0;
-    switch (indexType) {
-        case GL_UNSIGNED_BYTE: {
-            GLubyte* values = indices;
-            for (int i = 0; i < count; i++) {
-                range[0] = MIN(values[i] + basevertex, range[0]);
-                range[1] = MAX(values[i] + basevertex, range[1]);
-            }
-            break;
-        }
-        case GL_UNSIGNED_SHORT: {
-            GLushort* values = indices;
-            for (int i = 0; i < count; i++) {
-                range[0] = MIN(values[i] + basevertex, range[0]);
-                range[1] = MAX(values[i] + basevertex, range[1]);
-            }
-            break;
-        }
-        case GL_UNSIGNED_INT: {
-            GLuint* values = indices;
-            for (int i = 0; i < count; i++) {
-                range[0] = MIN(values[i] + basevertex, range[0]);
-                range[1] = MAX(values[i] + basevertex, range[1]);
-            }
-            break;
-        }
-    }
-}
-
-void writeUnboundVertexArrays(GLint first, GLsizei count, const void* indices, GLenum indexType, GLint basevertex) {
+void prepareVertexAttribsForDraw(GLint first, GLsizei count, const void* indices, GLenum indexType, GLint basevertex) {
     GLClientState* clientState = currentGLContext->clientState;
     if (indexType != GL_NONE) {
         GLBuffer* elementArrayBuffer = GLBuffer_getBound(GL_ELEMENT_ARRAY_BUFFER);
@@ -66,55 +35,31 @@ void writeUnboundVertexArrays(GLint first, GLsizei count, const void* indices, G
             indices = elementArrayBuffer->mappedData + (uint64_t)indices;
         }
         else ArrayBuffer_putBytes(&outputBuffer, indices, count * sizeofGLType(indexType));
+        
+        if (!clientState->needsPrepareVertexAttribsForDraw) return;
 
         int indexCount = 0;
-        for (int i = 0, j, index; i < clientState->vao->maxEnabledAttribs; i++) {
-            if (clientState->vao->attribs[i].state && clientState->vao->attribs[i].pointer) {
-                short stride = clientState->vao->attribs[i].stride;
-                if (clientState->vao->attribs[i].state == VERTEX_ATTRIB_ENABLED || GLClientState_isLegacyEnabledWithProgram(clientState, i)) {
-                    if (indexCount == 0) {
-                        GLuint range[2];
-                        getRangeIndices(indices, count, indexType, basevertex, range);
-                        indexCount = range[1] + 1;
-                    }
-                    ArrayBuffer_putInt(&outputBuffer, indexCount * stride);
-                    ArrayBuffer_putBytes(&outputBuffer, clientState->vao->attribs[i].pointer, indexCount * stride);
+        for (int i = 0; i < clientState->vao->maxEnabledAttribs; i++) {
+            GLVertexAttrib* vertexAttrib = &clientState->vao->attribs[i];
+            if (vertexAttrib->enabled && vertexAttrib->pointer) {
+                if (indexCount == 0) {
+                    GLuint range[2];
+                    getDrawIndicesRange(indices, count, indexType, basevertex, range);
+                    indexCount = range[1] + 1;
                 }
-                else if (clientState->vao->attribs[i].state == VERTEX_ATTRIB_LEGACY_ENABLED) {
-                    for (j = 0; j < count; j++) {
-                        switch (indexType) {
-                            case GL_UNSIGNED_BYTE:
-                                index = ((GLubyte*)indices)[j] + basevertex;
-                                break;
-                            case GL_UNSIGNED_SHORT:
-                                index = ((GLushort*)indices)[j] + basevertex;
-                                break;
-                            case  GL_UNSIGNED_INT:
-                                index = ((GLuint*)indices)[j] + basevertex;
-                                break;
-                            default:
-                                index = 0;
-                                break;
-                        }
-
-                        ArrayBuffer_putBytes(&outputBuffer, clientState->vao->attribs[i].pointer + (index * stride), stride);
-                    }
-                }
+                ArrayBuffer_putInt(&outputBuffer, indexCount * vertexAttrib->stride);
+                ArrayBuffer_putBytes(&outputBuffer, vertexAttrib->pointer, indexCount * vertexAttrib->stride);
             }
         }
     }
     else {
+        if (!clientState->needsPrepareVertexAttribsForDraw) return;
+        
         for (int i = 0; i < clientState->vao->maxEnabledAttribs; i++) {
-            if (clientState->vao->attribs[i].state && clientState->vao->attribs[i].pointer) {
-                bool legacyEnabledWithProgram = clientState->vao->attribs[i].state == VERTEX_ATTRIB_ENABLED && clientState->program > 0;
-                short stride = clientState->vao->attribs[i].stride;
-                if (clientState->vao->attribs[i].state == VERTEX_ATTRIB_ENABLED || legacyEnabledWithProgram) {
-                    ArrayBuffer_putInt(&outputBuffer, (first + count) * stride);
-                    ArrayBuffer_putBytes(&outputBuffer, clientState->vao->attribs[i].pointer, (first + count) * stride);
-                }
-                else if (clientState->vao->attribs[i].state == VERTEX_ATTRIB_LEGACY_ENABLED) {
-                    ArrayBuffer_putBytes(&outputBuffer, clientState->vao->attribs[i].pointer + (first * stride), count * stride);
-                }
+            GLVertexAttrib* vertexAttrib = &clientState->vao->attribs[i];
+            if (vertexAttrib->enabled && vertexAttrib->pointer) {
+                ArrayBuffer_putInt(&outputBuffer, (first + count) * vertexAttrib->stride);
+                ArrayBuffer_putBytes(&outputBuffer, vertexAttrib->pointer, (first + count) * vertexAttrib->stride);
             }
         }
     }

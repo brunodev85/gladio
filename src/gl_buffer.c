@@ -121,7 +121,7 @@ void flushMappedPersistentBuffers(GLint first, GLsizei count, const void* indice
     
     if (indexType != GL_NONE) {
         GLuint range[2];
-        getRangeIndices(indices, count, indexType, basevertex, range);
+        getDrawIndicesRange(indices, count, indexType, basevertex, range);
         first = range[0];
         count = (range[1] - range[0]) + 1;
     }

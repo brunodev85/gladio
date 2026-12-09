@@ -42,7 +42,7 @@ extern bool setupRingBuffers(GLContext* context);
 extern bool gladioInitOnce();
 extern char* getCachedString(int name);
 extern char* putCachedString(int name, char* string, int length);
-extern void writeUnboundVertexArrays(GLint first, GLsizei count, const void* indices, GLenum indexType, GLint basevertex);
+extern void prepareVertexAttribsForDraw(GLint first, GLsizei count, const void* indices, GLenum indexType, GLint basevertex);
 extern int serverFd;
 extern ArrayBuffer outputBuffer;
 extern ArrayBuffer inputBuffer;
