@@ -2978,15 +2978,28 @@ void glGetTexEnviv(GLenum target, GLenum pname, GLint* params) {
 }
 
 void glGetTexGendv(GLenum coord, GLenum pname, GLdouble* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetTexGendv");
+    int paramCount = getGLCallParamsCount(pname, NULL);
+    GLfloat paramsf[paramCount];
+    glGetTexGenfv(coord, pname, paramsf);
+    for (int i = 0; i < paramCount; i++) params[i] = (GLdouble)paramsf[i];
 }
 
 void glGetTexGenfv(GLenum coord, GLenum pname, GLfloat* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetTexGenfv");
+    GL_CALL_LOCK();
+    ArrayBuffer_rewind(&outputBuffer);
+    ArrayBuffer_putInt(&outputBuffer, coord);
+    ArrayBuffer_putInt(&outputBuffer, pname);
+    GL_SEND_CHECKED(REQUEST_CODE_GL_GET_TEX_GENFV, outputBuffer.buffer, outputBuffer.size);
+    GL_RECV_CHECKED();
+    memcpy(params, inputBuffer.buffer, inputBuffer.size);
+    GL_CALL_UNLOCK();
 }
 
 void glGetTexGeniv(GLenum coord, GLenum pname, GLint* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetTexGeniv");
+    int paramCount = getGLCallParamsCount(pname, NULL);
+    GLfloat paramsf[paramCount];
+    glGetTexGenfv(coord, pname, paramsf);
+    for (int i = 0; i < paramCount; i++) params[i] = (GLint)paramsf[i];
 }
 
 void glGetTexImage(GLenum target, GLint level, GLenum format, GLenum type, void* pixels) {
@@ -5661,17 +5674,12 @@ void glTexEnviv(GLenum target, GLenum pname, const GLint* params) {
 }
 
 void glTexGend(GLenum coord, GLenum pname, GLdouble param) {
-    GL_CALL_LOCK();
-    ArrayBuffer_rewind(&outputBuffer);
-    ArrayBuffer_putInt(&outputBuffer, coord);
-    ArrayBuffer_putInt(&outputBuffer, pname);
-    ArrayBuffer_putDouble(&outputBuffer, param);
-    gl_send(currentGLContext->serverRing, REQUEST_CODE_GL_TEX_GEND, outputBuffer.buffer, outputBuffer.size);
-    GL_CALL_UNLOCK();
+    glTexGenf(coord, pname, (GLfloat)param);
 }
 
 void glTexGendv(GLenum coord, GLenum pname, const GLdouble* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glTexGendv");
+    PARSE_PARAMSFV(pname, params);
+    glTexGenfv(coord, pname, paramsf);
 }
 
 void glTexGenf(GLenum coord, GLenum pname, GLfloat param) {
@@ -5685,21 +5693,23 @@ void glTexGenf(GLenum coord, GLenum pname, GLfloat param) {
 }
 
 void glTexGenfv(GLenum coord, GLenum pname, const GLfloat* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glTexGenfv");
-}
-
-void glTexGeni(GLenum coord, GLenum pname, GLint param) {
     GL_CALL_LOCK();
     ArrayBuffer_rewind(&outputBuffer);
     ArrayBuffer_putInt(&outputBuffer, coord);
     ArrayBuffer_putInt(&outputBuffer, pname);
-    ArrayBuffer_putInt(&outputBuffer, param);
-    gl_send(currentGLContext->serverRing, REQUEST_CODE_GL_TEX_GENI, outputBuffer.buffer, outputBuffer.size);
+    int paramCount = getGLCallParamsCount(pname, NULL);
+    ArrayBuffer_putBytes(&outputBuffer, params, paramCount * sizeof(float));
+    gl_send(currentGLContext->serverRing, REQUEST_CODE_GL_TEX_GENFV, outputBuffer.buffer, outputBuffer.size);
     GL_CALL_UNLOCK();
 }
 
+void glTexGeni(GLenum coord, GLenum pname, GLint param) {
+    glTexGenf(coord, pname, (GLfloat)param);
+}
+
 void glTexGeniv(GLenum coord, GLenum pname, const GLint* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glTexGeniv");
+    PARSE_PARAMSFV(pname, params);
+    glTexGenfv(coord, pname, paramsf);
 }
 
 void glTexImage1D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLint border, GLenum format, GLenum type, const void* pixels) {
