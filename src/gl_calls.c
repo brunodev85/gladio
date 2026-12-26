@@ -2970,11 +2970,21 @@ void glGetSynciv(GLsync sync, GLenum pname, GLsizei count, GLsizei* length, GLin
 }
 
 void glGetTexEnvfv(GLenum target, GLenum pname, GLfloat* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetTexEnvfv");
+    GL_CALL_LOCK();
+    ArrayBuffer_rewind(&outputBuffer);
+    ArrayBuffer_putInt(&outputBuffer, target);
+    ArrayBuffer_putInt(&outputBuffer, pname);
+    GL_SEND_CHECKED(REQUEST_CODE_GL_GET_TEX_ENVFV, outputBuffer.buffer, outputBuffer.size);
+    GL_RECV_CHECKED();
+    memcpy(params, inputBuffer.buffer, inputBuffer.size);
+    GL_CALL_UNLOCK();
 }
 
 void glGetTexEnviv(GLenum target, GLenum pname, GLint* params) {
-    println(MSG_DEBUG_UNIMPLEMENTED_GLCALL, "glGetTexEnviv");
+    int paramCount = getGLCallParamsCount(pname, NULL);
+    GLfloat paramsf[paramCount];
+    glGetTexEnvfv(target, pname, paramsf);
+    for (int i = 0; i < paramCount; i++) params[i] = (GLint)paramsf[i];
 }
 
 void glGetTexGendv(GLenum coord, GLenum pname, GLdouble* params) {
