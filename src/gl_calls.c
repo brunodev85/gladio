@@ -20,6 +20,12 @@ void glAccum(GLenum op, GLfloat value) {
     GL_CALL_UNLOCK();
 }
 
+void glActiveStencilFaceEXT(GLenum face) {
+    GL_CALL_LOCK();
+    gl_send(currentGLContext->serverRing, REQUEST_CODE_GL_ACTIVE_STENCIL_FACE_EXT, &face, sizeof(GLenum));
+    GL_CALL_UNLOCK();
+}
+
 void glActiveTexture(GLenum texture) {
     GL_CALL_LOCK();
     currentGLContext->clientState->activeTexture = texture - GL_TEXTURE0;

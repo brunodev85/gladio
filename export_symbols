@@ -1,6 +1,7 @@
 {
     global:
         glAccum;
+        glActiveStencilFaceEXT;
         glActiveTexture;
         glActiveTextureARB;
         glAlphaFunc;
